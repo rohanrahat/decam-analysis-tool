@@ -1,0 +1,12 @@
+# Restore original package versions that were downgraded
+# Run this with: pip install -r restore_packages.txt
+
+numpy==2.2.6
+jinja2==3.1.6
+scipy==1.15.2
+pandas==2.3.3
+anyio==4.11.0
+scikit-learn==1.7.2
+matplotlib==3.10.7
+astropy==6.1.7
+astroquery==0.4.11

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: decam-analysis-tool
+    runtime: python
+    buildCommand: "pip install --upgrade pip && pip install -r requirements.txt"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
+      - key: PORT
+        generateValue: true
+    healthCheckPath: /health
+    plan: free

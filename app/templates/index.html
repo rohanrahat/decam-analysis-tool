@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DECam Survey Coverage Analysis Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .controls-panel {
+            background: white;
+            margin: 20px;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr 300px;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+
+        .section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+
+        .info-box h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .form-group input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 4px;
+            color: #777;
+            font-size: 0.8em;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        .filter-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            transition: all 0.3s;
+        }
+
+        .filter-card.selected {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .filter-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .filter-header input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .filter-header label {
+            flex: 1;
+            cursor: pointer;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .filter-options {
+            display: none;
+            padding-top: 12px;
+            border-top: 1px solid #eee;
+        }
+
+        .filter-options.active {
+            display: block;
+        }
+
+        .filter-checkbox {
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .filter-checkbox label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .filter-params-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .filter-params-grid label {
+            font-size: 0.75em;
+            color: #666;
+            margin-bottom: 3px;
+        }
+
+        .filter-params-grid input {
+            width: 100%;
+            padding: 6px;
+            font-size: 0.85em;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .alpha-control {
+            margin-top: 10px;
+        }
+
+        .alpha-control label {
+            display: block;
+            font-size: 0.75em;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .alpha-control input[type="range"] {
+            width: 100%;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #218838;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-area {
+            background: white;
+            margin: 20px;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+
+        .results-area.active {
+            display: block;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 100px 20px;
+            color: #999;
+        }
+
+        .welcome-message h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f0f4ff 0%, #e8f0ff 100%);
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid #667eea;
+        }
+
+        .stat-card h3 {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .stat-card p {
+            color: #555;
+            font-size: 0.95em;
+            font-weight: 500;
+        }
+
+        .plot-container {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .plot-container h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .plot-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            display: none;
+            padding: 20px;
+            background: #ffe0e0;
+            border-left: 4px solid #ff4444;
+            border-radius: 8px;
+            color: #cc0000;
+            margin: 20px;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .download-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f0f4ff;
+            border-radius: 12px;
+        }
+
+        .download-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .download-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .download-btn {
+            display: block;
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .download-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 1200px) {
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔭 DECam Survey Coverage Analysis Tool</h1>
+        <p>Analyze DECam survey observations from NOIRLab Astro Data Archive</p>
+    </div>
+
+    <!-- Controls Panel (Top) -->
+    <div class="controls-panel">
+        <div class="controls-grid">
+            <!-- Left: Upload & Info -->
+            <div>
+                <div class="info-box">
+                    <h4>📋 Quick Start</h4>
+                    <ul>
+                        <li>Upload CSV from NOIRLab</li>
+                        <li>Select filters to analyze</li>
+                        <li>Click "Analyze Survey"</li>
+                        <li>View interactive results</li>
+                    </ul>
+                </div>
+
+                <div class="form-group">
+                    <label>📁 Upload CSV File *</label>
+                    <input type="file" id="csvFile" accept=".csv" required>
+                    <small>CSV with: ra, dec, exposure, filter</small>
+                </div>
+
+                <div class="section">
+                    <h3>⚙️ Global Settings</h3>
+                    <div class="form-group">
+                        <label>Clustering Bandwidth (°)</label>
+                        <input type="number" id="bandwidth" value="0.5" step="0.1" min="0.1">
+                        <small>Tile grouping radius</small>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="analyzeBtn" disabled>
+                    🚀 Analyze Survey
+                </button>
+                <button class="btn btn-secondary" id="generateDownloadsBtn" style="display: none;">
+                    💾 Generate Downloads
+                </button>
+            </div>
+
+            <!-- Center: Filter Selection -->
+            <div>
+                <div class="section">
+                    <h3>🎯 Select Filters to Analyze</h3>
+                    <div id="filterGrid" class="filter-grid">
+                        <p style="text-align: center; color: #999; padding: 40px;">
+                            Upload a CSV file to see available filters
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Instructions -->
+            <div>
+                <div class="info-box" style="background: #fff9e6; border-color: #ffc107;">
+                    <h4>💡 Tips</h4>
+                    <ul>
+                        <li><strong>Plot all exposures:</strong> Shows color gradient by exposure time</li>
+                        <li><strong>Alpha slider:</strong> Control filter transparency when overlaying</li>
+                        <li><strong>Multi-filter:</strong> Select multiple to compare coverage</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Section -->
+    <div class="error" id="errorSection">
+        <strong>❌ Error:</strong>
+        <p id="errorMessage"></p>
+    </div>
+
+    <!-- Results Area (Bottom, Full Width) -->
+    <div class="results-area" id="resultsArea">
+        <div class="loading" id="loadingSection">
+            <div class="spinner"></div>
+            <h3>Analyzing your survey data...</h3>
+            <p>This may take 30-60 seconds</p>
+        </div>
+
+        <div id="resultsContent" style="display: none;">
+            <h2 style="color: #667eea; margin-bottom: 25px; font-size: 2em;">
+                ✅ Analysis Results
+            </h2>
+
+            <div class="stats-grid" id="statsGrid">
+                <!-- Stats populated by JS -->
+            </div>
+
+            <div class="plot-container">
+                <h3>Coverage Map</h3>
+                <img id="plotImage" src="" alt="Coverage Map" style="display: none;">
+            </div>
+
+            <div class="download-section" id="downloadSection" style="display: none;">
+                <h3>📥 Download Results</h3>
+                <div class="download-grid" id="downloadGrid">
+                    <!-- Download links populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let csvMetadata = null;
+        let selectedFilters = new Set();
+
+        const csvFile = document.getElementById('csvFile');
+        const filterGrid = document.getElementById('filterGrid');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resultsArea = document.getElementById('resultsArea');
+        const loadingSection = document.getElementById('loadingSection');
+        const resultsContent = document.getElementById('resultsContent');
+        const errorSection = document.getElementById('errorSection');
+
+        // Upload CSV and fetch metadata
+        csvFile.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                filterGrid.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Loading filters...</p>';
+
+                const formData = new FormData();
+                formData.append('csv_file', file);
+
+                const response = await fetch('/metadata', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail);
+
+                csvMetadata = data.metadata;
+                renderFilterGrid(csvMetadata.available_filters);
+
+            } catch (error) {
+                showError(error.message);
+            }
+        });
+
+        // Render filter grid
+        function renderFilterGrid(filters) {
+            filterGrid.innerHTML = '';
+            
+            const exposureDist = csvMetadata.exposure_distributions || {};
+            
+            for (const [filter, count] of Object.entries(filters)) {
+                const card = document.createElement('div');
+                card.className = 'filter-card';
+                
+                // Get exposure distribution for this filter
+                const filterExpDist = exposureDist[filter] || {};
+                const expList = Object.entries(filterExpDist)
+                    .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+                    .map(([exp, cnt]) => `${exp}s (${cnt})`)
+                    .join(', ');
+                
+                card.innerHTML = `
+                    <div class="filter-header">
+                        <input type="checkbox" id="filter_${filter}" value="${filter}">
+                        <label for="filter_${filter}">${filter} (${count} obs)</label>
+                    </div>
+                    <div class="filter-options" id="options_${filter}">
+                        ${expList ? `<div style="font-size: 0.75em; color: #666; margin-bottom: 10px; padding: 6px; background: #f0f0f0; border-radius: 4px;">
+                            <strong>Exposure times:</strong> ${expList}
+                        </div>` : ''}
+                        <div class="filter-checkbox">
+                            <label>
+                                <input type="checkbox" id="${filter}_plot_all" checked>
+                                <span>Plot all exposures</span>
+                            </label>
+                        </div>
+                        <div class="filter-params-grid" id="${filter}_params">
+                            <div>
+                                <label>Exposure (s)</label>
+                                <input type="number" name="${filter}_exposure" value="600" min="1" disabled>
+                            </div>
+                            <div>
+                                <label>Dithers</label>
+                                <input type="number" name="${filter}_dithers" value="12" min="1">
+                            </div>
+                            <div>
+                                <label>Depth (h)</label>
+                                <input type="number" name="${filter}_depth" value="2.0" step="0.1" min="0.1">
+                            </div>
+                        </div>
+                        <div class="alpha-control">
+                            <label>Transparency: <span id="${filter}_alpha_val">80%</span></label>
+                            <input type="range" name="${filter}_alpha" min="10" max="100" value="80"
+                                   oninput="document.getElementById('${filter}_alpha_val').textContent = this.value + '%'">
+                        </div>
+                    </div>
+                `;
+                filterGrid.appendChild(card);
+
+                // Toggle filter selection
+                const checkbox = card.querySelector(`#filter_${filter}`);
+                const options = card.querySelector(`#options_${filter}`);
+                
+                checkbox.addEventListener('change', (e) => {
+                    if (e.target.checked) {
+                        card.classList.add('selected');
+                        options.classList.add('active');
+                        selectedFilters.add(filter);
+                    } else {
+                        card.classList.remove('selected');
+                        options.classList.remove('active');
+                        selectedFilters.delete(filter);
+                    }
+                    analyzeBtn.disabled = selectedFilters.size === 0;
+                });
+
+                // Toggle exposure field
+                const plotAllCb = card.querySelector(`#${filter}_plot_all`);
+                const exposureInput = card.querySelector(`input[name="${filter}_exposure"]`);
+                
+                plotAllCb.addEventListener('change', (e) => {
+                    exposureInput.disabled = e.target.checked;
+                    exposureInput.style.opacity = e.target.checked ? '0.5' : '1';
+                });
+            }
+        }
+
+        // Analyze survey
+        analyzeBtn.addEventListener('click', async () => {
+            if (selectedFilters.size === 0) {
+                showError('Please select at least one filter');
+                return;
+            }
+
+            hideError();
+            resultsArea.classList.add('active');
+            loadingSection.classList.add('active');
+            resultsContent.style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('csv_file', csvFile.files[0]);
+                formData.append('clustering_bandwidth', document.getElementById('bandwidth').value);
+
+                // Collect filter configs
+                const filterConfigs = {};
+                for (const filter of selectedFilters) {
+                    const plotAll = document.getElementById(`${filter}_plot_all`).checked;
+                    filterConfigs[filter] = {
+                        exposure: plotAll ? 0 : parseInt(document.querySelector(`input[name="${filter}_exposure"]`).value),
+                        dithers: parseInt(document.querySelector(`input[name="${filter}_dithers"]`).value),
+                        depth: parseFloat(document.querySelector(`input[name="${filter}_depth"]`).value),
+                        plot_all: plotAll,
+                        alpha: parseFloat(document.querySelector(`input[name="${filter}_alpha"]`).value) / 100
+                    };
+                }
+                formData.append('filter_configs', JSON.stringify(filterConfigs));
+
+                const response = await fetch('/analyze_interactive', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail);
+
+                displayResults(data.results);
+                
+                loadingSection.classList.remove('active');
+                resultsContent.style.display = 'block';
+                document.getElementById('generateDownloadsBtn').style.display = 'block';
+
+            } catch (error) {
+                loadingSection.classList.remove('active');
+                showError(error.message);
+            }
+        });
+
+        // Display results
+        function displayResults(results) {
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = '';
+
+            const stats = [
+                { value: results.n_tiles, label: 'Total Tiles' },
+                { value: results.complete_tiles, label: 'Complete Tiles' },
+                { value: results.tiles_with_data, label: 'Tiles with Data' },
+                { value: results.mean_depth_hours.toFixed(2) + 'h', label: 'Mean Depth' },
+                { value: results.total_hours.toFixed(1) + 'h', label: 'Total Exposure' },
+                { value: results.total_dithers_completed, label: 'Total Dithers' }
+            ];
+
+            stats.forEach(stat => {
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                card.innerHTML = `<h3>${stat.value}</h3><p>${stat.label}</p>`;
+                statsGrid.appendChild(card);
+            });
+
+            // Display plot
+            if (results.plot_data) {
+                const plotImg = document.getElementById('plotImage');
+                plotImg.src = 'data:image/png;base64,' + results.plot_data;
+                plotImg.style.display = 'block';
+            }
+        }
+
+        // Generate downloadable files
+        document.getElementById('generateDownloadsBtn').addEventListener('click', async () => {
+            try {
+                showError(''); // Clear any errors
+                
+                const formData = new FormData();
+                formData.append('csv_file', csvFile.files[0]);
+                formData.append('clustering_bandwidth', document.getElementById('bandwidth').value);
+
+                // Collect filter configs (same as analyze)
+                const filterConfigs = {};
+                for (const filter of selectedFilters) {
+                    const plotAll = document.getElementById(`${filter}_plot_all`).checked;
+                    filterConfigs[filter] = {
+                        exposure: plotAll ? 0 : parseInt(document.querySelector(`input[name="${filter}_exposure"]`).value),
+                        dithers: parseInt(document.querySelector(`input[name="${filter}_dithers"]`).value),
+                        depth: parseFloat(document.querySelector(`input[name="${filter}_depth"]`).value),
+                        plot_all: plotAll,
+                        alpha: parseFloat(document.querySelector(`input[name="${filter}_alpha"]`).value) / 100
+                    };
+                }
+                formData.append('filter_configs', JSON.stringify(filterConfigs));
+
+                // Show generating message
+                const btn = document.getElementById('generateDownloadsBtn');
+                const originalText = btn.textContent;
+                btn.textContent = '⏳ Generating files...';
+                btn.disabled = true;
+
+                const response = await fetch('/generate_downloads', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail);
+
+                // Show download links
+                displayDownloads(data.files);
+                document.getElementById('downloadSection').style.display = 'block';
+
+                btn.textContent = originalText;
+                btn.disabled = false;
+
+            } catch (error) {
+                document.getElementById('generateDownloadsBtn').disabled = false;
+                document.getElementById('generateDownloadsBtn').textContent = '💾 Generate Downloads';
+                showError('Download generation failed: ' + error.message);
+            }
+        });
+
+        // Display download links
+        function displayDownloads(files) {
+            const downloadGrid = document.getElementById('downloadGrid');
+            downloadGrid.innerHTML = '';
+
+            for (const [key, filename] of Object.entries(files)) {
+                const link = document.createElement('a');
+                link.href = `/download/${filename}`;
+                link.className = 'download-btn';
+                link.textContent = `📄 ${filename}`;
+                link.download = filename;
+                downloadGrid.appendChild(link);
+            }
+        }
+
+        // Generate Downloads
+        document.getElementById('generateDownloadsBtn').addEventListener('click', async () => {
+            if (selectedFilters.size === 0) {
+                showError('Please run analysis first');
+                return;
+            }
+
+            hideError();
+            const btn = document.getElementById('generateDownloadsBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Generating...';
+
+            try {
+                const formData = new FormData();
+                formData.append('csv_file', csvFile.files[0]);
+                formData.append('clustering_bandwidth', document.getElementById('bandwidth').value);
+
+                // Collect filter configs (same as analyze)
+                const filterConfigs = {};
+                for (const filter of selectedFilters) {
+                    const plotAll = document.getElementById(`${filter}_plot_all`).checked;
+                    filterConfigs[filter] = {
+                        exposure: plotAll ? 0 : parseInt(document.querySelector(`input[name="${filter}_exposure"]`).value),
+                        dithers: parseInt(document.querySelector(`input[name="${filter}_dithers"]`).value),
+                        depth: parseFloat(document.querySelector(`input[name="${filter}_depth"]`).value),
+                        plot_all: plotAll,
+                        alpha: parseFloat(document.querySelector(`input[name="${filter}_alpha"]`).value) / 100
+                    };
+                }
+                formData.append('filter_configs', JSON.stringify(filterConfigs));
+
+                const response = await fetch('/generate_downloads', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail);
+
+                // Show download links
+                const downloadSection = document.getElementById('downloadSection');
+                const downloadGrid = document.getElementById('downloadGrid');
+                downloadGrid.innerHTML = '';
+
+                for (const [key, filename] of Object.entries(data.files)) {
+                    const link = document.createElement('a');
+                    link.href = `/download/${filename}`;
+                    link.className = 'download-btn';
+                    link.textContent = `📄 ${filename}`;
+                    link.download = filename;
+                    downloadGrid.appendChild(link);
+                }
+
+                downloadSection.style.display = 'block';
+                btn.textContent = '✅ Downloads Ready!';
+                
+                setTimeout(() => {
+                    btn.textContent = '💾 Generate Downloads';
+                    btn.disabled = false;
+                }, 3000);
+
+            } catch (error) {
+                showError(error.message);
+                btn.textContent = '💾 Generate Downloads';
+                btn.disabled = false;
+            }
+        });
+
+        // Error handling
+        function showError(message) {
+            if (message) {
+                document.getElementById('errorMessage').textContent = message;
+                errorSection.classList.add('active');
+            }
+        }
+
+        function hideError() {
+            errorSection.classList.remove('active');
+        }
+    </script>
+</body>
+</html>

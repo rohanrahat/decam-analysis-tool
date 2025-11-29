@@ -1,0 +1,22 @@
+# Web Framework
+fastapi==0.122.0
+uvicorn==0.24.0
+python-multipart==0.0.6
+jinja2==3.1.6
+
+# Data Processing
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.2
+scikit-learn==1.7.2
+
+# Astronomy
+astropy==6.1.7
+astroquery==0.4.11
+
+# Plotting
+matplotlib==3.10.7
+
+# File Handling
+aiofiles==23.2.1
+pillow==12.0.0
